@@ -1,10 +1,22 @@
 import * as cdk from 'aws-cdk-lib';
-import { Construct } from 'constructs';
+import { Construct, IConstruct } from 'constructs';
 import { EventBus } from './constructs/event-bus';
 import { Database } from './constructs/database';
 import { Agent } from './constructs/agent';
 import { Auth } from './constructs/auth';
 import { Service } from './constructs/service';
+
+/**
+ * Moves Lambda functions from nodejs22.x (end of support 2027-05-30) to nodejs24.x, including the
+ * deploy-time-build custom resource handler, whose runtime the library hardcodes.
+ */
+class NodejsRuntimeUpgrade implements cdk.IAspect {
+  visit(node: IConstruct): void {
+    if (node instanceof cdk.aws_lambda.CfnFunction && node.runtime === 'nodejs22.x') {
+      node.runtime = 'nodejs24.x';
+    }
+  }
+}
 
 interface CdkStackProps extends cdk.StackProps {
   /**
@@ -49,5 +61,7 @@ export class CdkStack extends cdk.Stack {
       eventBus,
       agent,
     });
+
+    cdk.Aspects.of(this).add(new NodejsRuntimeUpgrade());
   }
 }
